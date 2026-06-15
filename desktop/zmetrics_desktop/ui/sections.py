@@ -28,6 +28,12 @@ from PySide6.QtWidgets import QDialog
 
 from zmetrics_desktop.api.zmetrics import ZMetricsApi
 from zmetrics_desktop.models import Quarry, SiteSection
+from zmetrics_desktop.ui.layout import (
+    apply_form_layout,
+    apply_screen_layout,
+    configure_combo,
+    configure_error_label,
+)
 from zmetrics_desktop.ui.state import ROLE_BLASTER
 from zmetrics_desktop.ui.workers import submit
 
@@ -46,13 +52,14 @@ class SectionsScreen(QWidget):
         self._sections: list[SiteSection] = []
 
         root = QVBoxLayout(self)
+        apply_screen_layout(root)
 
         header = QHBoxLayout()
         header.addWidget(QLabel("Карьер:"))
         self._quarry_combo = QComboBox()
-        self._quarry_combo.setMinimumWidth(280)
+        configure_combo(self._quarry_combo)
         self._quarry_combo.currentIndexChanged.connect(self._on_quarry_selected)
-        header.addWidget(self._quarry_combo)
+        header.addWidget(self._quarry_combo, stretch=1)
         refresh = QPushButton("Обновить")
         refresh.clicked.connect(self.refresh)
         header.addWidget(refresh)
@@ -61,10 +68,11 @@ class SectionsScreen(QWidget):
         self._edit_button.clicked.connect(self._open_edit_dialog)
         header.addWidget(self._edit_button)
         header.addStretch(1)
-        self._error_label = QLabel()
-        self._error_label.setStyleSheet("color: #b00;")
-        header.addWidget(self._error_label)
         root.addLayout(header)
+
+        self._error_label = QLabel()
+        configure_error_label(self._error_label)
+        root.addWidget(self._error_label)
 
         self._table = QTableWidget(0, 3)
         self._table.setHorizontalHeaderLabels(["Название", "№ блока", "Описание"])
@@ -83,6 +91,7 @@ class SectionsScreen(QWidget):
     def _build_create_form(self) -> QGroupBox:
         box = QGroupBox("Новый участок / блок")
         form = QFormLayout(box)
+        apply_form_layout(form)
         self._name_edit = QLineEdit()
         self._block_edit = QLineEdit()
         self._description_edit = QLineEdit()
@@ -95,10 +104,10 @@ class SectionsScreen(QWidget):
         self._create_button.clicked.connect(self._create)
         buttons.addWidget(self._create_button)
         buttons.addStretch(1)
-        self._form_error = QLabel()
-        self._form_error.setStyleSheet("color: #b00;")
-        buttons.addWidget(self._form_error)
         form.addRow(buttons)
+        self._form_error = QLabel()
+        configure_error_label(self._form_error)
+        form.addRow(self._form_error)
         return box
 
     # --- Loading ------------------------------------------------------------------

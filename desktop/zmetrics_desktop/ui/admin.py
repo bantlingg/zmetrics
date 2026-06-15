@@ -35,6 +35,14 @@ from PySide6.QtWidgets import (
 
 from zmetrics_desktop.api.zmetrics import ZMetricsApi
 from zmetrics_desktop.models import AdminUser, Quarry, UserCreateResult, UserQuarryAccess
+from zmetrics_desktop.ui.errors import human_error
+from zmetrics_desktop.ui.layout import (
+    apply_dialog_theme,
+    apply_form_layout,
+    apply_screen_layout,
+    configure_error_label,
+    configure_wrapping_label,
+)
 from zmetrics_desktop.ui.workers import submit
 
 if TYPE_CHECKING:
@@ -44,18 +52,13 @@ if TYPE_CHECKING:
 ROLE_NAMES = ["user", "surveyor", "blaster", "admin"]
 
 
-def human_error(message: str) -> str:
-    """403 → «Недостаточно прав», остальное как есть (detail уже без internals)."""
-    if "403" in message:
-        return "Недостаточно прав"
-    return message
-
-
 class UserEditDialog(QDialog):
     def __init__(self, user: AdminUser, parent: QWidget | None = None) -> None:
         super().__init__(parent)
+        apply_dialog_theme(self)
         self.setWindowTitle("Редактировать пользователя")
         form = QFormLayout(self)
+        apply_form_layout(form)
         self._full_name = QLineEdit(user.full_name)
         self._email = QLineEdit(user.email)
         form.addRow("ФИО:", self._full_name)
@@ -63,6 +66,8 @@ class UserEditDialog(QDialog):
         buttons = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
         )
+        buttons.button(QDialogButtonBox.StandardButton.Ok).setText("Сохранить")
+        buttons.button(QDialogButtonBox.StandardButton.Cancel).setText("Отмена")
         buttons.accepted.connect(self.accept)
         buttons.rejected.connect(self.reject)
         form.addRow(buttons)
@@ -81,18 +86,22 @@ class UserEditDialog(QDialog):
 class UserCreateDialog(QDialog):
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
+        apply_dialog_theme(self)
         self.setWindowTitle("Создать пользователя")
         form = QFormLayout(self)
+        apply_form_layout(form)
         self._email = QLineEdit()
         self._full_name = QLineEdit()
         form.addRow("Email*:", self._email)
         form.addRow("ФИО*:", self._full_name)
         self._error = QLabel()
-        self._error.setStyleSheet("color: #b00;")
+        configure_error_label(self._error)
         form.addRow(self._error)
         buttons = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
         )
+        buttons.button(QDialogButtonBox.StandardButton.Ok).setText("Создать")
+        buttons.button(QDialogButtonBox.StandardButton.Cancel).setText("Отмена")
         buttons.accepted.connect(self._validate_and_accept)
         buttons.rejected.connect(self.reject)
         form.addRow(buttons)
@@ -125,6 +134,7 @@ class AdminScreen(QWidget):
         self._selected: AdminUser | None = None
 
         root = QVBoxLayout(self)
+        apply_screen_layout(root)
 
         header = QHBoxLayout()
         refresh = QPushButton("Обновить")
@@ -134,24 +144,24 @@ class AdminScreen(QWidget):
         self._create_button.clicked.connect(self._open_create_dialog)
         header.addWidget(self._create_button)
         header.addStretch(1)
-        self._error_label = QLabel()
-        self._error_label.setStyleSheet("color: #b00;")
-        self._error_label.setWordWrap(True)
-        header.addWidget(self._error_label, stretch=1)
         root.addLayout(header)
+
+        self._error_label = QLabel()
+        configure_error_label(self._error_label)
+        root.addWidget(self._error_label)
 
         # Temp-password box: только в памяти экрана, «Скрыть» очищает.
         self._password_box = QFrame()
         self._password_box.setFrameShape(QFrame.Shape.StyledPanel)
         self._password_box.setStyleSheet(
-            "QFrame { background: #4a3a00; border: 1px solid #b06000; border-radius: 4px; }"
+            "QFrame { background: #fff6df; border: 1px solid #e0b34f; border-radius: 6px; }"
         )
         box_layout = QHBoxLayout(self._password_box)
         self._password_label = QLabel()
         # PlainText — пароль никогда не интерпретируется как разметка
         self._password_label.setTextFormat(Qt.TextFormat.PlainText)
-        self._password_label.setStyleSheet("font-family: Consolas, monospace; color: #ffd54f;")
-        self._password_label.setWordWrap(True)
+        self._password_label.setStyleSheet("font-family: Consolas, monospace; color: #5f4300;")
+        configure_wrapping_label(self._password_label)
         box_layout.addWidget(self._password_label, stretch=1)
         copy_button = QPushButton("Копировать")
         copy_button.clicked.connect(self._copy_password)
@@ -166,6 +176,7 @@ class AdminScreen(QWidget):
         splitter = QSplitter()
 
         users_panel = QWidget()
+        users_panel.setMinimumWidth(0)
         users_layout = QVBoxLayout(users_panel)
         users_layout.addWidget(QLabel("Пользователи"))
         self._table = QTableWidget(0, 4)
@@ -198,6 +209,7 @@ class AdminScreen(QWidget):
 
     def _build_roles_panel(self) -> QWidget:
         panel = QGroupBox("Роли выбранного пользователя")
+        panel.setMinimumWidth(0)
         layout = QVBoxLayout(panel)
 
         self._access_table = QTableWidget(0, 2)
@@ -224,6 +236,7 @@ class AdminScreen(QWidget):
 
         grant_box = QGroupBox("Назначить роль")
         grant_form = QFormLayout(grant_box)
+        apply_form_layout(grant_form)
         self._grant_quarry_combo = QComboBox()
         self._grant_role_combo = QComboBox()
         self._grant_role_combo.addItems(ROLE_NAMES)

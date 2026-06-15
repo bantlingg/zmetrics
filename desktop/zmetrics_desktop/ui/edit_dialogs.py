@@ -18,6 +18,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from zmetrics_desktop.ui.layout import apply_dialog_theme, apply_form_layout, configure_error_label
 from zmetrics_desktop.ui.quarries import optional_float
 
 FieldSpec = tuple[str, str, object, str]  # (key, label, initial, kind)
@@ -31,6 +32,7 @@ class EditFormDialog(QDialog):
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
+        apply_dialog_theme(self)
         self.setWindowTitle(title)
         self.setModal(True)
         self._fields = fields
@@ -39,6 +41,7 @@ class EditFormDialog(QDialog):
         self.changes: dict | None = None
 
         form = QFormLayout(self)
+        apply_form_layout(form)
         for key, label, initial, _kind in fields:
             text = "" if initial is None else (
                 f"{initial:g}" if isinstance(initial, float) else str(initial)
@@ -49,7 +52,7 @@ class EditFormDialog(QDialog):
             form.addRow(label, edit)
 
         self._error = QLabel()
-        self._error.setStyleSheet("color: #b00;")
+        configure_error_label(self._error)
         form.addRow(self._error)
 
         buttons = QDialogButtonBox(

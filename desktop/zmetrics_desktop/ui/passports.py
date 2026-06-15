@@ -34,6 +34,14 @@ from PySide6.QtWidgets import (
 from zmetrics_desktop.api.client import ApiError
 from zmetrics_desktop.api.zmetrics import ZMetricsApi
 from zmetrics_desktop.models import BlastEvent, BlastPassport, Quarry, SiteSection
+from zmetrics_desktop.ui.layout import (
+    apply_dialog_theme,
+    apply_form_layout,
+    apply_screen_layout,
+    configure_combo,
+    configure_error_label,
+    configure_wrapping_label,
+)
 from zmetrics_desktop.ui.quarries import optional_float
 from zmetrics_desktop.ui.state import ROLE_ADMIN, ROLE_BLASTER
 from zmetrics_desktop.ui.workers import submit
@@ -78,11 +86,14 @@ class PassportCreateDialog(QDialog):
 
     def __init__(self, sections: list[SiteSection], parent: QWidget | None = None) -> None:
         super().__init__(parent)
+        apply_dialog_theme(self)
         self.setWindowTitle("Новый паспорт БВР")
         self._sections = sections
         form = QFormLayout(self)
+        apply_form_layout(form)
 
         self._section_combo = QComboBox()
+        configure_combo(self._section_combo)
         for section in sections:
             self._section_combo.addItem(section.name, section.id)
         form.addRow("Участок*:", self._section_combo)
@@ -106,12 +117,14 @@ class PassportCreateDialog(QDialog):
             form.addRow(label, edit)
 
         self._error = QLabel()
-        self._error.setStyleSheet("color: #b00;")
+        configure_error_label(self._error)
         form.addRow(self._error)
 
         buttons = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
         )
+        buttons.button(QDialogButtonBox.StandardButton.Ok).setText("Создать")
+        buttons.button(QDialogButtonBox.StandardButton.Cancel).setText("Отмена")
         buttons.accepted.connect(self._validate_and_accept)
         buttons.rejected.connect(self.reject)
         form.addRow(buttons)
@@ -148,8 +161,10 @@ class BlastEventDialog(QDialog):
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
+        apply_dialog_theme(self)
         self.setWindowTitle("Зафиксировать взрыв")
         form = QFormLayout(self)
+        apply_form_layout(form)
 
         self._datetime_edit = QLineEdit(datetime.now().isoformat(timespec="minutes"))
         self._explosive_edit = QLineEdit()
@@ -161,12 +176,14 @@ class BlastEventDialog(QDialog):
         form.addRow("Примечания:", self._notes_edit)
 
         self._error = QLabel()
-        self._error.setStyleSheet("color: #b00;")
+        configure_error_label(self._error)
         form.addRow(self._error)
 
         buttons = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
         )
+        buttons.button(QDialogButtonBox.StandardButton.Ok).setText("Сохранить")
+        buttons.button(QDialogButtonBox.StandardButton.Cancel).setText("Отмена")
         buttons.accepted.connect(self._validate_and_accept)
         buttons.rejected.connect(self.reject)
         form.addRow(buttons)
@@ -208,13 +225,14 @@ class PassportsScreen(QWidget):
         self._blast_event: BlastEvent | None = None
 
         root = QVBoxLayout(self)
+        apply_screen_layout(root)
 
         header = QHBoxLayout()
         header.addWidget(QLabel("Карьер:"))
         self._quarry_combo = QComboBox()
-        self._quarry_combo.setMinimumWidth(280)
+        configure_combo(self._quarry_combo)
         self._quarry_combo.currentIndexChanged.connect(self._on_quarry_selected)
-        header.addWidget(self._quarry_combo)
+        header.addWidget(self._quarry_combo, stretch=1)
         refresh = QPushButton("Обновить")
         refresh.clicked.connect(self.refresh)
         header.addWidget(refresh)
@@ -223,10 +241,11 @@ class PassportsScreen(QWidget):
         self._create_button.setVisible(False)  # fail closed until /access is known
         header.addWidget(self._create_button)
         header.addStretch(1)
-        self._error_label = QLabel()
-        self._error_label.setStyleSheet("color: #b00;")
-        header.addWidget(self._error_label)
         root.addLayout(header)
+
+        self._error_label = QLabel()
+        configure_error_label(self._error_label)
+        root.addWidget(self._error_label)
 
         splitter = QSplitter()
         self._table = QTableWidget(0, 5)
@@ -250,10 +269,12 @@ class PassportsScreen(QWidget):
 
     def _build_detail_panel(self) -> QWidget:
         panel = QWidget()
+        panel.setMinimumWidth(0)
         layout = QVBoxLayout(panel)
 
         self._detail_box = QGroupBox("Паспорт")
         form = QFormLayout(self._detail_box)
+        apply_form_layout(form)
         self._detail_labels: dict[str, QLabel] = {}
         for key, label in [
             ("status", "Статус:"),
@@ -273,7 +294,7 @@ class PassportsScreen(QWidget):
             ("blast_event", "Взрыв:"),
         ]:
             value = QLabel("—")
-            value.setWordWrap(True)
+            configure_wrapping_label(value)
             self._detail_labels[key] = value
             form.addRow(label, value)
 
@@ -303,8 +324,7 @@ class PassportsScreen(QWidget):
         buttons.addStretch(1)
 
         self._action_error = QLabel()
-        self._action_error.setStyleSheet("color: #b00;")
-        self._action_error.setWordWrap(True)
+        configure_error_label(self._action_error)
 
         layout.addWidget(self._detail_box)
         layout.addLayout(buttons)
